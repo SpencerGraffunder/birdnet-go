@@ -36,6 +36,13 @@ on:
   # failures, so a per-merge run cost runner time without blocking anything.
   schedule:
     - cron: '11 4 * * 1'
+  # Fork note (SpencerGraffunder/birdnet-go, 2026-11-23): the `push` trigger was
+  # removed to cut this fork's Actions usage — GitHub disabled the fork's
+  # workflows over "the scale of GitHub Actions usage", and this job is
+  # continue-on-error, so it gates nothing on the fork (which ships Linux only).
+  # Still runs on pull requests and manual dispatch. As of upstream 20261122 the
+  # push trigger is gone upstream too (replaced by the weekly schedule above);
+  # re-remove it here if a merge restores it.
   pull_request:
     # Include labeled/unlabeled so adding or removing the `full-ci` label
     # re-evaluates the job gate immediately instead of waiting for the next push.
