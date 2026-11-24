@@ -268,6 +268,14 @@ RUN apt-get update -q && apt-get install -q -y --no-install-recommends \
 ARG ONNXRUNTIME_VERSION
 COPY --from=ort-fetch /ort/lib/ /usr/lib/
 RUN test "$(readlink -f /usr/lib/libonnxruntime.so)" = "/usr/lib/libonnxruntime.so.${ONNXRUNTIME_VERSION}"
+# FORK NOTE (SpencerGraffunder/birdnet-go): this fork's PyPI fallback for the 404'd
+# microsoft/onnxruntime GitHub release assets (repository made private 2026-11-17)
+# is now satisfied by the ort-fetch stage above, which pulls the libraries through
+# scripts/fetch-onnxruntime.sh — whose default source is nuget, never the GitHub
+# release download URL. The inline GitHub-then-PyPI fallback was dropped in the
+# 20261122 sync for that reason (its pins moved to
+# scripts/onnxruntime-pins.sha256); if upstream ever switches ONNXRUNTIME_SOURCE
+# back to github, restore a non-GitHub fallback.
 
 # TensorFlow Lite C runtime library: installed for all arches. The stock default
 # classifier is ONNX on arm64 (reduced memory) and TFLite on amd64, but every arch
