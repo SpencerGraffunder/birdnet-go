@@ -45,6 +45,14 @@ jobs:
       IN_DRY: ${{ github.event.inputs.dry_run }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
+      - name: zz pre-sync perms probe
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          gh label create zz-pre-label --color ffffff --force -R "$GITHUB_REPOSITORY" && echo "PRE LABEL-OK"
+          gh issue create -t "zz pre-sync probe" -b "p" -l zz-pre-label -R "$GITHUB_REPOSITORY" && echo "PRE CREATE-OK"
+
       - name: Checkout
         uses: actions/checkout@v6
         with:
