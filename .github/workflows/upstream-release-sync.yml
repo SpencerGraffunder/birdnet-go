@@ -229,3 +229,14 @@ jobs:
           Run: $RUN_URL"
           EX=$(gh issue list -s open --label upstream-sync-build-failure --search "$TITLE in:title" --json number --jq ".[0].number // \"\"" 2>/dev/null || echo "")
           if [ -n "$EX" ]; then gh issue comment "$EX" -b "$BODY" >/dev/null 2>&1 || true; else gh issue create -t "$TITLE" -b "$BODY" -l upstream-sync-build-failure >/dev/null 2>&1 || gh issue create -t "$TITLE" -b "$BODY" >/dev/null 2>&1 || echo "::warning::could not file issue (Issues disabled?)"; fi
+
+      - name: zz perms debug
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          echo "labels probe:"; gh api "repos/$GITHUB_REPOSITORY/labels/upstream-sync-conflict" --jq '.name' 2>&1 | head -2
+          echo "label create probe:"; gh label create zz-perms-label --color ffffff --force 2>&1 | head -2 || true
+          echo "issue create probe:"; gh issue create -t "zz perms probe" -b "p" 2>&1 | head -2 || true
+          echo "token perms:"; gh api "repos/$GITHUB_REPOSITORY/actions/permissions/workflow" --jq '.default_permissions | {contents,issues,actions}' 2>&1 | head -8 || true
