@@ -123,8 +123,10 @@ jobs:
               if [ -n "$EX" ]; then gh issue comment "$EX" -b "$BODY" >/dev/null 2>&1 || true; else
                 ERR1=$(gh issue create -t "$TITLE" -b "$BODY" -l upstream-sync-conflict 2>&1 >/dev/null) || true
                 if [ -n "$ERR1" ]; then
+                  FLAT1=$(echo "$ERR1" | tr "\n\\\\" "  " | cut -c1-500)
                   ERR2=$(gh issue create -t "$TITLE" -b "$BODY" 2>&1 >/dev/null) || true
-                  [ -n "$ERR2" ] && echo "::warning::issue create failed: ${ERR1%% *} | ${ERR2%% *}" || echo "::notice::created without label"
+                  FLAT2=$(echo "$ERR2" | tr "\n\\\\" "  " | cut -c1-500)
+                  echo "::warning::create -l failed: ${FLAT1:-none} :: bare create: ${FLAT2:-created-ok}"
                 fi
               fi
               echo "STATE=conflict" >> "$GITHUB_OUTPUT"
