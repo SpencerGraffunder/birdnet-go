@@ -1,0 +1,24 @@
+name: zz token probe
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -uo pipefail
+          echo "gh: $(gh --version | head -1)"
+          echo "== label create =="
+          gh label create zz-probe-label --color ffffff --force || echo "LABEL-EXIT=$?"
+          echo "== issue create (no label) =="
+          gh issue create -t "zz probe issue" -b "probe body" || echo "CREATE-EXIT=$?"
+          echo "== issue create (with label) =="
+          gh issue create -t "zz probe issue labeled" -b "probe body" -l zz-probe-label || echo "CREATE-L-EXIT=$?"
+          echo "== issues list =="
+          gh issue list --state all --json number,title --jq '.[].title' | head -5 || true
