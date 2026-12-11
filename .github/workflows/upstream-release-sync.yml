@@ -45,14 +45,6 @@ jobs:
       IN_DRY: ${{ github.event.inputs.dry_run }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - name: zz pre-sync perms probe
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -uo pipefail
-          gh label create zz-pre-label --color ffffff --force -R "$GITHUB_REPOSITORY" && echo "PRE LABEL-OK"
-          gh issue create -t "zz pre-sync probe" -b "p" -l zz-pre-label -R "$GITHUB_REPOSITORY" && echo "PRE CREATE-OK"
-
       - name: Checkout
         uses: actions/checkout@v6
         with:
@@ -110,7 +102,7 @@ jobs:
               FC=$(git diff --name-only --diff-filter=U | tr "\n" ",")
               FC="${FC%,}"
               git cherry-pick --abort
-              gh label create upstream-sync-conflict --color ffffff --force >/dev/null 2>&1 || true
+              gh label create upstream-sync-conflict --color ffffff --force -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || true
               TITLE="Upstream sync conflict: $TAG"
               BODY="Automatic sync of upstream release \`$TAG\` onto this fork hit a cherry-pick conflict.
 
@@ -127,16 +119,8 @@ jobs:
               \`\`\`
 
               Resolve on a branch (e.g. \`sync/$TAG-resolved\`), then run the \"Upstream release sync\" workflow with \`use_branch\` set to it."
-              EX=$(gh issue list -s open --label upstream-sync-conflict --search "$TITLE in:title" --json number --jq ".[0].number // \"\"" 2>/dev/null || echo "")
-              if [ -n "$EX" ]; then gh issue comment "$EX" -b "$BODY" >/dev/null 2>&1 || true; else
-                ERR1=$(gh issue create -t "$TITLE" -b "$BODY" -l upstream-sync-conflict 2>&1 >/dev/null) || true
-                if [ -n "$ERR1" ]; then
-                  FLAT1=$(echo "$ERR1" | tr "\n\\\\" "  " | cut -c1-500)
-                  ERR2=$(gh issue create -t "$TITLE" -b "$BODY" 2>&1 >/dev/null) || true
-                  FLAT2=$(echo "$ERR2" | tr "\n\\\\" "  " | cut -c1-500)
-                  echo "::warning::create -l failed: ${FLAT1:-none} :: bare create: ${FLAT2:-created-ok}"
-                fi
-              fi
+              EX=$(gh issue list -R "$GITHUB_REPOSITORY" -s open --label upstream-sync-conflict --search "$TITLE in:title" --json number --jq ".[0].number // \"\"" 2>/dev/null || echo "")
+              if [ -n "$EX" ]; then gh issue comment "$EX" -b "$BODY" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || true; else gh issue create -R "$GITHUB_REPOSITORY" -t "$TITLE" -b "$BODY" -l upstream-sync-conflict >/dev/null 2>&1 || gh issue create -R "$GITHUB_REPOSITORY" -t "$TITLE" -b "$BODY" >/dev/null 2>&1 || echo "::warning::could not file sync issue"; fi
               echo "STATE=conflict" >> "$GITHUB_OUTPUT"
               exit 0
             fi
@@ -200,9 +184,9 @@ jobs:
           shopt -s nullglob
           ASSETS=(release-assets/*)
           if [ "${#ASSETS[@]}" -gt 0 ]; then
-            gh release create "$TAG" --target "$HEAD_SHA" --title "Upstream $TAG + fork patches" --notes-file /tmp/release-notes.md "${ASSETS[@]}"
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$HEAD_SHA" --title "Upstream $TAG + fork patches" --notes-file /tmp/release-notes.md "${ASSETS[@]}"
           else
-            gh release create "$TAG" --target "$HEAD_SHA" --title "Upstream $TAG + fork patches" --notes-file /tmp/release-notes.md
+            gh release create "$TAG" -R "$GITHUB_REPOSITORY" --target "$HEAD_SHA" --title "Upstream $TAG + fork patches" --notes-file /tmp/release-notes.md
           fi
           if [ "$HEAD_SHA" != "$OLD" ]; then
             git push -q -f --force-with-lease="refs/heads/$DEF:$OLD" origin "HEAD:refs/heads/$DEF"
@@ -215,14 +199,14 @@ jobs:
           RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: |
           set -uo pipefail
-          gh label create upstream-sync-build-failure --color ffffff --force >/dev/null 2>&1 || true
+          gh label create upstream-sync-build-failure --color ffffff --force -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || true
           BODY="The upstream sync build/test gate failed for \`$TITLE\`.
 
           Run: $RUN_URL
 
           Diagnose on the sync branch (\`sync/${{ steps.sync.outputs.TAG }}\` or the branch used by the run), push a fix as \`<branch>-resolved\`, and re-dispatch this workflow with \`use_branch\` set."
-          EX=$(gh issue list -s open --label upstream-sync-build-failure --search "$TITLE in:title" --json number --jq ".[0].number // \"\"" 2>/dev/null || echo "")
-          if [ -n "$EX" ]; then gh issue comment "$EX" -b "$BODY" >/dev/null 2>&1 || true; else gh issue create -t "$TITLE" -b "$BODY" -l upstream-sync-build-failure >/dev/null 2>&1 || gh issue create -t "$TITLE" -b "$BODY" >/dev/null 2>&1 || echo "::warning::could not file issue (Issues disabled?)"; fi
+          EX=$(gh issue list -R "$GITHUB_REPOSITORY" -s open --label upstream-sync-build-failure --search "$TITLE in:title" --json number --jq ".[0].number // \"\"" 2>/dev/null || echo "")
+          if [ -n "$EX" ]; then gh issue comment "$EX" -b "$BODY" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || true; else gh issue create -R "$GITHUB_REPOSITORY" -t "$TITLE" -b "$BODY" -l upstream-sync-build-failure >/dev/null 2>&1 || gh issue create -R "$GITHUB_REPOSITORY" -t "$TITLE" -b "$BODY" >/dev/null 2>&1 || echo "::warning::could not file issue"; fi
 
       - name: Report sync failure
         if: failure() && steps.sync.outcome == 'failure'
@@ -231,20 +215,10 @@ jobs:
           RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
         run: |
           set -uo pipefail
-          gh label create upstream-sync-build-failure --color ffffff --force >/dev/null 2>&1 || true
+          gh label create upstream-sync-build-failure --color ffffff --force -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || true
           BODY="The upstream sync could not run for \`$TITLE\` (see the Sync step log).
 
           Run: $RUN_URL"
-          EX=$(gh issue list -s open --label upstream-sync-build-failure --search "$TITLE in:title" --json number --jq ".[0].number // \"\"" 2>/dev/null || echo "")
-          if [ -n "$EX" ]; then gh issue comment "$EX" -b "$BODY" >/dev/null 2>&1 || true; else gh issue create -t "$TITLE" -b "$BODY" -l upstream-sync-build-failure >/dev/null 2>&1 || gh issue create -t "$TITLE" -b "$BODY" >/dev/null 2>&1 || echo "::warning::could not file issue (Issues disabled?)"; fi
+          EX=$(gh issue list -R "$GITHUB_REPOSITORY" -s open --label upstream-sync-build-failure --search "$TITLE in:title" --json number --jq ".[0].number // \"\"" 2>/dev/null || echo "")
+          if [ -n "$EX" ]; then gh issue comment "$EX" -b "$BODY" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1 || true; else gh issue create -R "$GITHUB_REPOSITORY" -t "$TITLE" -b "$BODY" -l upstream-sync-build-failure >/dev/null 2>&1 || gh issue create -R "$GITHUB_REPOSITORY" -t "$TITLE" -b "$BODY" >/dev/null 2>&1 || echo "::warning::could not file issue"; fi
 
-      - name: zz perms debug
-        if: always()
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          set -uo pipefail
-          echo "labels probe:"; gh api "repos/$GITHUB_REPOSITORY/labels/upstream-sync-conflict" --jq '.name' 2>&1 | head -2
-          echo "label create probe:"; gh label create zz-perms-label --color ffffff --force 2>&1 | head -2 || true
-          echo "issue create probe:"; gh issue create -t "zz perms probe" -b "p" 2>&1 | head -2 || true
-          echo "token perms:"; gh api "repos/$GITHUB_REPOSITORY/actions/permissions/workflow" --jq '.default_permissions | {contents,issues,actions}' 2>&1 | head -8 || true
