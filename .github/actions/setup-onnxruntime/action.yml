@@ -30,10 +30,11 @@ runs:
 
     # FORK NOTE (SpencerGraffunder/birdnet-go): this fork's PyPI fallback for the
     # 404'd microsoft/onnxruntime GitHub release assets (made private 2026-11-17)
-    # is satisfied here by scripts/fetch-onnxruntime.sh, whose default source is
-    # nuget and therefore never the GitHub release download URL. The fork's inline
-    # fallback was dropped in the 20261122 sync for that reason; if upstream ever
-    # switches ONNXRUNTIME_SOURCE back to github, restore a non-GitHub fallback.
+    # is satisfied here by scripts/fetch-onnxruntime.sh, whose default download
+    # source is the NuGet package and therefore never the GitHub release download
+    # URL. The fork's inline fallback was dropped in the 20261122 sync for that
+    # reason; if upstream ever points that script back at GitHub release archives,
+    # restore a non-GitHub fallback here.
     # Runs on a cache hit too: the script re-verifies the restored files against
     # the pins, repairs links and modes, and fails on anything it did not create.
     # On a miss it downloads and verifies the libraries first.
