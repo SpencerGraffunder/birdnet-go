@@ -16,12 +16,23 @@ import SpectrogramPlayer from './SpectrogramPlayer.svelte';
 const mockEngine = { duration: 30 };
 const mockDashboardSettings = writable<{ defaultAudioGain?: number }>({ defaultAudioGain: 0 });
 
-vi.mock('$lib/stores/settings', () => ({
-  dashboardSettings: {
-    subscribe: (fn: (val: { defaultAudioGain?: number }) => void) =>
-      mockDashboardSettings.subscribe(fn),
-  },
-}));
+// The fork's old base had one settings consumer here (dashboardSettings.defaultAudioGain);
+// upstream 20261122 routes the playback defaults through settingsStore/settingsDataLoaded
+// (see $lib/utils/playbackDenoise.ts), so mock the module partially: keep the gain the
+// tests control and let the real stores answer the rest.
+vi.mock(
+  '$lib/stores/settings',
+  async importOriginal => {
+    const actual = await importOriginal<typeof import('$lib/stores/settings')>();
+    return {
+      ...actual,
+      dashboardSettings: {
+        subscribe: (fn: (val: { defaultAudioGain?: number }) => void) =>
+          mockDashboardSettings.subscribe(fn),
+      },
+    };
+  }
+);
 
 vi.mock('$lib/utils/useAudioPlayback.svelte', () => ({
   useAudioPlayback: () => ({

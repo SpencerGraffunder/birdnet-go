@@ -24,6 +24,9 @@
   @component
 -->
 <script lang="ts">
+  // FORK: the Xeno-Canto cards below use Checkbox; upstream 20261122 dropped this
+  // import when it moved its own rows to ToggleField, so re-add it for the fork's use.
+  import Checkbox from '$lib/desktop/components/forms/Checkbox.svelte';
   import ToggleField from '$lib/desktop/components/forms/ToggleField.svelte';
   import NumberField from '$lib/desktop/components/forms/NumberField.svelte';
   import PasswordField from '$lib/desktop/components/forms/PasswordField.svelte';
